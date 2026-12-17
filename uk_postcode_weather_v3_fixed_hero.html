@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <!-- iOS PWA / Full-Screen Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UK Weather v3" />
+  <meta name="theme-color" content="#2e1065" />
+
+  <title>UK Weather v3 — Fixed Hero</title>
+
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       Clean iPhone-Sized App Viewport (No Phone Mockup, Bezel, or Fake Chrome)
+       ========================================================================= */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      background: linear-gradient(145deg, #0d0618 0%, #170926 100%);
+      background-attachment: fixed;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      color: #fdf4ff;
+    }
+
+    /* Centered stage on desktop/tablet */
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 16px;
+    }
+
+    /* Pure Mobile-Sized App Container with Split Flex-Column Architecture */
+    .app-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: min(844px, 94dvh);
+      border-radius: 32px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(160deg, #2e1065 0%, #4c1d95 50%, #6b21a8 100%);
+      box-shadow:
+        0 28px 70px -12px rgba(8, 2, 18, 0.9),
+        0 0 42px -8px rgba(168, 85, 247, 0.28),
+        0 0 0 1px rgba(216, 180, 254, 0.2);
+      transition: background 0.8s ease;
+    }
+
+    /* Rich Royal Purple / Amethyst Sky Themes (Day vs Night) */
+    .app-viewport.sky-day {
+      background: linear-gradient(160deg, #2e1065 0%, #4c1d95 50%, #6b21a8 100%);
+    }
+
+    .app-viewport.sky-night {
+      background: linear-gradient(160deg, #140726 0%, #240b42 52%, #3b0764 100%);
+    }
+
+    /* Soft Glowing Ambient Orbs */
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(68px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb-orchid {
+      width: 240px;
+      height: 240px;
+      top: -60px;
+      right: -50px;
+      background: rgba(232, 121, 249, 0.22);
+    }
+
+    .ambient-orb-violet {
+      width: 260px;
+      height: 260px;
+      bottom: 50px;
+      left: -80px;
+      background: rgba(168, 85, 247, 0.22);
+    }
+
+    /* Fixed Top Section (Pinned, Never Scrolls) */
+    .fixed-top-zone {
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      padding: 18px 16px 12px 16px;
+    }
+
+    /* Independently Scrollable Bottom Section (Starts at Tomorrow) */
+    .scroll-bottom-zone {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 16px 24px 16px;
+      border-top: 1px solid rgba(216, 180, 254, 0.16);
+      box-shadow: inset 0 12px 18px -12px rgba(13, 6, 24, 0.65);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(216, 180, 254, 0.28) transparent;
+    }
+
+    .scroll-bottom-zone::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .scroll-bottom-zone::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .scroll-bottom-zone::-webkit-scrollbar-thumb {
+      background: rgba(216, 180, 254, 0.28);
+      border-radius: 9999px;
+    }
+
+    /* Horizontal Quick City Pills */
+    .pills-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .pills-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Dark Amethyst Frosted Glass Card */
+    .amethyst-glass {
+      background: rgba(28, 10, 52, 0.48);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(216, 180, 254, 0.22);
+      box-shadow: 0 10px 28px rgba(10, 3, 22, 0.42);
+    }
+
+    /* Glowing Violet-to-Orchid Accent Button */
+    .btn-orchid {
+      background: linear-gradient(135deg, #a855f7 0%, #e879f9 100%);
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.38);
+    }
+
+    .btn-orchid:hover {
+      filter: brightness(1.08);
+    }
+
+    /* Secondary Lavender Text */
+    .text-lavender {
+      color: rgba(243, 232, 255, 0.78);
+    }
+
+    /* =========================================================================
+       Native Full-Screen Mobile Mode (<= 480px)
+       ========================================================================= */
+    @media (max-width: 480px) {
+      .stage {
+        padding: 0;
+        align-items: stretch;
+      }
+
+      .app-viewport {
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .fixed-top-zone {
+        padding-top: calc(env(safe-area-inset-top, 12px) + 12px);
+        padding-left: calc(env(safe-area-inset-left, 0px) + 16px);
+        padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
+      }
+
+      .scroll-bottom-zone {
+        padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 20px);
+        padding-left: calc(env(safe-area-inset-left, 0px) + 16px);
+        padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- Pure Mobile-Sized App Container (v3 — Fixed Current Location Hero) -->
+    <div id="app-viewport" class="app-viewport sky-day" role="application" aria-label="UK Postcode Weather App v3">
+
+      <!-- Ambient Mystical Glow Orbs -->
+      <div class="ambient-orb ambient-orb-orchid" aria-hidden="true"></div>
+      <div class="ambient-orb ambient-orb-violet" aria-hidden="true"></div>
+
+      <!-- =====================================================================
+           1. FIXED TOP SECTION (Stays Pinned While Forecast Scrolls Below)
+           ===================================================================== -->
+      <div class="fixed-top-zone">
+
+        <!-- Compact Top App Bar: Title + v3 Badge + °C/°F Toggle -->
+        <header class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-lg leading-none" aria-hidden="true">🔮</span>
+            <span class="text-[16px] font-semibold tracking-tight text-[#fdf4ff]">UK Weather</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-[#a855f7]/25 border border-[#e879f9]/40 text-[#f5d0fe]">
+              v3
+            </span>
+          </div>
+
+          <!-- °C / °F Pill Toggle -->
+          <div class="inline-flex items-center bg-[#1c0a34]/75 border border-[#d8b4fe]/25 p-0.5 rounded-2xl shrink-0" role="group" aria-label="Temperature Unit">
+            <button id="btn-unit-c" type="button" class="px-2.5 py-1 rounded-xl text-xs font-semibold btn-orchid text-[#fdf4ff] transition-all cursor-pointer">°C</button>
+            <button id="btn-unit-f" type="button" class="px-2.5 py-1 rounded-xl text-xs font-semibold text-lavender hover:text-[#fdf4ff] transition-all cursor-pointer">°F</button>
+          </div>
+        </header>
+
+        <!-- Compact UK Postcode Search Bar -->
+        <div class="mb-2">
+          <form id="postcode-form" class="relative" novalidate>
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#e879f9]/75">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+            </span>
+            <input
+              id="postcode-input"
+              type="text"
+              autocomplete="postal-code"
+              placeholder="UK postcode (e.g. SW1A 1AA)"
+              value="SW1A 1AA"
+              class="w-full pl-9 pr-20 py-2 rounded-2xl bg-[#1c0a34]/65 border border-[#d8b4fe]/25 text-[#fdf4ff] placeholder-[#f3e8ff]/50 text-[13px] font-medium uppercase tracking-wide focus:outline-none focus:bg-[#240b42]/90 focus:border-[#e879f9]/75 transition-all"
+            />
+            <button
+              id="search-btn"
+              type="submit"
+              class="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-xl btn-orchid active:scale-95 text-[#fdf4ff] text-xs font-semibold transition-all cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+
+        <!-- Single-Row Quick Postcode Pills -->
+        <div class="pills-scroll flex items-center gap-1.5 pb-1 mb-2.5">
+          <button type="button" data-postcode="SW1A 1AA" class="quick-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-medium bg-[#1c0a34]/60 hover:bg-[#a855f7]/45 active:scale-95 text-[#f5d0fe] border border-[#d8b4fe]/25 transition-all cursor-pointer">
+            London
+          </button>
+          <button type="button" data-postcode="CB2 1TN" class="quick-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-medium bg-[#1c0a34]/60 hover:bg-[#a855f7]/45 active:scale-95 text-[#f5d0fe] border border-[#d8b4fe]/25 transition-all cursor-pointer">
+            Cambridge
+          </button>
+          <button type="button" data-postcode="EH1 2NG" class="quick-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-medium bg-[#1c0a34]/60 hover:bg-[#a855f7]/45 active:scale-95 text-[#f5d0fe] border border-[#d8b4fe]/25 transition-all cursor-pointer">
+            Edinburgh
+          </button>
+          <button type="button" data-postcode="M1 1AE" class="quick-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-medium bg-[#1c0a34]/60 hover:bg-[#a855f7]/45 active:scale-95 text-[#f5d0fe] border border-[#d8b4fe]/25 transition-all cursor-pointer">
+            Manchester
+          </button>
+        </div>
+
+        <!-- Inline Error Banner -->
+        <div id="error-box" class="hidden mb-2.5 px-3 py-2 rounded-2xl bg-rose-600/85 backdrop-blur-md border border-rose-300/40 text-white text-xs font-medium flex items-start gap-2 shadow-sm" role="alert">
+          <span class="leading-none mt-0.5">⚠️</span>
+          <span id="error-text">Please enter a valid UK postcode.</span>
+        </div>
+
+        <!-- Inline Loading Banner -->
+        <div id="loading-state" class="hidden mb-2.5 px-3.5 py-2.5 rounded-2xl amethyst-glass flex items-center justify-center gap-2.5 text-[#f5d0fe]">
+          <div class="w-4 h-4 rounded-full border-2 border-[#e879f9]/30 border-t-[#e879f9] animate-spin"></div>
+          <span class="text-xs font-medium tracking-wide">Updating UK forecast…</span>
+        </div>
+
+        <!-- Prominent Fixed Current Location / Today Hero Box -->
+        <section id="hero-card" class="hidden amethyst-glass rounded-3xl p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h1 id="location-name" class="text-[22px] font-semibold tracking-tight leading-tight text-[#fdf4ff] truncate">
+                Westminster
+              </h1>
+              <p id="location-subtitle" class="text-[12px] font-medium text-lavender mt-0.5 truncate">
+                SW1A 1AA · London
+              </p>
+            </div>
+            <div id="today-icon" class="text-5xl leading-none select-none shrink-0 drop-shadow-sm">
+              ☀️
+            </div>
+          </div>
+
+          <div class="flex items-end justify-between mt-2.5 pb-3 border-b border-[#d8b4fe]/20">
+            <div id="today-temp" class="text-[58px] font-light tracking-tighter leading-none text-[#fdf4ff]">
+              --°
+            </div>
+            <div class="text-right">
+              <div id="today-condition" class="text-[15px] font-semibold text-[#fdf4ff]">
+                Clear sky
+              </div>
+              <div class="text-[12px] text-lavender mt-0.5">
+                Feels like <span id="today-feels-like" class="font-medium text-[#fdf4ff]">--°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Column Metrics Strip -->
+          <div class="grid grid-cols-3 gap-2 pt-3 text-center">
+            <div class="rounded-2xl bg-[#140726]/45 border border-[#d8b4fe]/15 py-2 px-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-lavender mb-0.5">High / Low</div>
+              <div class="text-[13px] font-semibold text-[#fdf4ff]">
+                <span id="today-high">--°</span> / <span id="today-low" class="text-lavender font-medium">--°</span>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-[#140726]/45 border border-[#d8b4fe]/15 py-2 px-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-lavender mb-0.5">Wind</div>
+              <div id="today-wind" class="text-[13px] font-semibold text-[#fdf4ff]">-- km/h</div>
+            </div>
+            <div class="rounded-2xl bg-[#140726]/45 border border-[#d8b4fe]/15 py-2 px-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-lavender mb-0.5">Rain</div>
+              <div id="today-rain" class="text-[13px] font-semibold text-[#f0abfc]">--%</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =====================================================================
+           2. SCROLLABLE BOTTOM SECTION (Starts Right at Tomorrow)
+           ===================================================================== -->
+      <main id="forecast-scroll" class="scroll-bottom-zone hidden space-y-3.5" aria-label="Tomorrow and 7-Day Forecast">
+
+        <!-- Tomorrow Highlight Card -->
+        <section class="amethyst-glass rounded-3xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-lavender pb-2.5 mb-2.5 border-b border-[#d8b4fe]/15">
+            <span class="flex items-center gap-1.5"><span>📅</span> Tomorrow</span>
+            <span id="tomorrow-date" class="normal-case font-medium text-[#f5d0fe]">--</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="tomorrow-icon" class="text-4xl leading-none select-none shrink-0">⛅</div>
+              <div class="min-w-0">
+                <div id="tomorrow-condition" class="text-[15px] font-semibold text-[#fdf4ff] truncate">Partly cloudy</div>
+                <div class="text-[12px] text-lavender mt-0.5 flex items-center gap-2.5">
+                  <span class="text-[#f0abfc]">💧 <span id="tomorrow-rain">--%</span></span>
+                  <span>💨 <span id="tomorrow-wind">-- km/h</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[18px] font-semibold leading-none text-[#fdf4ff]">
+                <span id="tomorrow-high">--°</span>
+              </div>
+              <div class="text-[12px] text-lavender mt-1">
+                Low <span id="tomorrow-low">--°</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7-Day Forecast Card -->
+        <section class="amethyst-glass rounded-3xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-lavender pb-2 mb-1 border-b border-[#d8b4fe]/15">
+            <span class="flex items-center gap-1.5"><span>🗓️</span> 7-Day Forecast</span>
+            <span class="normal-case font-normal text-[#f3e8ff]/60">UK Time</span>
+          </div>
+
+          <div id="forecast-list" class="divide-y divide-[#d8b4fe]/15">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- Subtle Attribution Footer -->
+        <footer class="text-center text-[10px] text-[#f3e8ff]/50 pt-1 pb-2">
+          Weather via Open-Meteo · Postcodes via Postcodes.io · v3
+        </footer>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      unit: 'C', // 'C' or 'F'
+      locationData: null,
+      weatherData: null,
+    };
+
+    // =========================================================================
+    // DOM References
+    // =========================================================================
+    const els = {
+      viewport: document.getElementById('app-viewport'),
+      form: document.getElementById('postcode-form'),
+      input: document.getElementById('postcode-input'),
+      searchBtn: document.getElementById('search-btn'),
+      errorBox: document.getElementById('error-box'),
+      errorText: document.getElementById('error-text'),
+      loadingState: document.getElementById('loading-state'),
+      heroCard: document.getElementById('hero-card'),
+      forecastScroll: document.getElementById('forecast-scroll'),
+      btnUnitC: document.getElementById('btn-unit-c'),
+      btnUnitF: document.getElementById('btn-unit-f'),
+      quickChips: document.querySelectorAll('.quick-chip'),
+
+      // Fixed Today Hero
+      locationName: document.getElementById('location-name'),
+      locationSubtitle: document.getElementById('location-subtitle'),
+      todayIcon: document.getElementById('today-icon'),
+      todayTemp: document.getElementById('today-temp'),
+      todayCondition: document.getElementById('today-condition'),
+      todayFeelsLike: document.getElementById('today-feels-like'),
+      todayHigh: document.getElementById('today-high'),
+      todayLow: document.getElementById('today-low'),
+      todayWind: document.getElementById('today-wind'),
+      todayRain: document.getElementById('today-rain'),
+
+      // Scrollable Tomorrow
+      tomorrowDate: document.getElementById('tomorrow-date'),
+      tomorrowIcon: document.getElementById('tomorrow-icon'),
+      tomorrowCondition: document.getElementById('tomorrow-condition'),
+      tomorrowRain: document.getElementById('tomorrow-rain'),
+      tomorrowWind: document.getElementById('tomorrow-wind'),
+      tomorrowHigh: document.getElementById('tomorrow-high'),
+      tomorrowLow: document.getElementById('tomorrow-low'),
+
+      // Scrollable 7-Day
+      forecastList: document.getElementById('forecast-list'),
+    };
+
+    // =========================================================================
+    // WMO Weather Code Mapping (0 - 99)
+    // =========================================================================
+    function getWeatherInfo(code, isDay = 1) {
+      const wmoMap = {
+        0: { label: 'Clear sky', icon: isDay ? '☀️' : '🌙' },
+        1: { label: 'Mainly clear', icon: isDay ? '🌤️' : '🌙' },
+        2: { label: 'Partly cloudy', icon: isDay ? '⛅' : '☁️' },
+        3: { label: 'Overcast', icon: '☁️' },
+        45: { label: 'Foggy', icon: '🌫️' },
+        48: { label: 'Rime fog', icon: '🌫️' },
+        51: { label: 'Light drizzle', icon: '🌦️' },
+        53: { label: 'Drizzle', icon: '🌦️' },
+        55: { label: 'Dense drizzle', icon: '🌧️' },
+        56: { label: 'Freezing drizzle', icon: '🌧️' },
+        57: { label: 'Freezing drizzle', icon: '🌧️' },
+        61: { label: 'Slight rain', icon: '🌦️' },
+        63: { label: 'Moderate rain', icon: '🌧️' },
+        65: { label: 'Heavy rain', icon: '🌧️' },
+        66: { label: 'Freezing rain', icon: '🌨️' },
+        67: { label: 'Heavy freezing rain', icon: '🌨️' },
+        71: { label: 'Slight snow', icon: '🌨️' },
+        73: { label: 'Moderate snow', icon: '❄️' },
+        75: { label: 'Heavy snow', icon: '❄️' },
+        77: { label: 'Snow grains', icon: '🌨️' },
+        80: { label: 'Rain showers', icon: '🌦️' },
+        81: { label: 'Heavy showers', icon: '🌧️' },
+        82: { label: 'Violent showers', icon: '⛈️' },
+        85: { label: 'Snow showers', icon: '🌨️' },
+        86: { label: 'Heavy snow showers', icon: '❄️' },
+        95: { label: 'Thunderstorm', icon: '⛈️' },
+        96: { label: 'Thunderstorm & hail', icon: '⛈️' },
+        99: { label: 'Severe thunderstorm', icon: '⛈️' },
+      };
+
+      return wmoMap[code] || { label: 'Variable', icon: '🌤️' };
+    }
+
+    // =========================================================================
+    // Formatting & UI Helpers
+    // =========================================================================
+    function formatTemp(tempC) {
+      if (tempC === null || tempC === undefined || Number.isNaN(tempC)) return '--°';
+      const val = state.unit === 'C' ? tempC : (tempC * 9) / 5 + 32;
+      return `${Math.round(val)}°`;
+    }
+
+    function formatWind(kmh) {
+      if (kmh === null || kmh === undefined || Number.isNaN(kmh)) return '--';
+      if (state.unit === 'C') return `${Math.round(kmh)} km/h`;
+      return `${Math.round(kmh * 0.621371)} mph`;
+    }
+
+    function formatDateLabel(isoDate, options) {
+      const [year, month, day] = isoDate.split('-').map(Number);
+      const dateObj = new Date(year, month - 1, day);
+      return dateObj.toLocaleDateString('en-GB', options);
+    }
+
+    function showError(msg) {
+      els.errorText.textContent = msg;
+      els.errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      els.errorBox.classList.add('hidden');
+    }
+
+    function setLoading(isLoading) {
+      if (isLoading) {
+        els.loadingState.classList.remove('hidden');
+        els.searchBtn.disabled = true;
+        els.searchBtn.classList.add('opacity-60');
+      } else {
+        els.loadingState.classList.add('hidden');
+        els.searchBtn.disabled = false;
+        els.searchBtn.classList.remove('opacity-60');
+      }
+    }
+
+    // =========================================================================
+    // Live Data Fetching (Postcodes.io -> Open-Meteo)
+    // =========================================================================
+    async function fetchWeatherByPostcode(rawPostcode) {
+      const cleaned = rawPostcode.trim().replace(/\s+/g, ' ').toUpperCase();
+
+      if (!cleaned) {
+        showError('Please enter a UK postcode (e.g. SW1A 1AA or CB2 1TN).');
+        return;
+      }
+
+      const ukPostcodeRegex = /^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i;
+      if (!ukPostcodeRegex.test(cleaned)) {
+        showError(`"${cleaned}" doesn't look like a full UK postcode. Try "SW1A 1AA" or "CB2 1TN".`);
+        return;
+      }
+
+      hideError();
+      setLoading(true);
+
+      try {
+        // Step 1: UK Postcode Lookup
+        const pcRes = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(cleaned)}`);
+        const pcJson = await pcRes.json();
+
+        if (!pcRes.ok || pcJson.status !== 200 || !pcJson.result) {
+          throw new Error(`Postcode "${cleaned}" was not found. Please double-check and try again.`);
+        }
+
+        const loc = pcJson.result;
+        const { latitude, longitude } = loc;
+
+        // Step 2: Open-Meteo Live Current + 7-Day Forecast
+        const meteoUrl =
+          `https://api.open-meteo.com/v1/forecast` +
+          `?latitude=${latitude}&longitude=${longitude}` +
+          `&current=temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max` +
+          `&timezone=Europe%2FLondon&forecast_days=7`;
+
+        const weatherRes = await fetch(meteoUrl);
+        if (!weatherRes.ok) {
+          throw new Error('Could not load weather data right now. Please try again.');
+        }
+
+        const weatherJson = await weatherRes.json();
+
+        state.locationData = loc;
+        state.weatherData = weatherJson;
+        els.input.value = loc.postcode;
+
+        renderWeather();
+        els.heroCard.classList.remove('hidden');
+        els.forecastScroll.classList.remove('hidden');
+        els.forecastScroll.scrollTop = 0;
+      } catch (err) {
+        console.error(err);
+        showError(err.message || 'Unable to fetch forecast.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // Render Weather UI
+    // =========================================================================
+    function renderWeather() {
+      if (!state.locationData || !state.weatherData) return;
+
+      const loc = state.locationData;
+      const { current, daily } = state.weatherData;
+
+      // Dynamic Day / Night Rich Purple Background
+      const isDay = current.is_day === 1;
+      els.viewport.classList.toggle('sky-day', isDay);
+      els.viewport.classList.toggle('sky-night', !isDay);
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', isDay ? '#2e1065' : '#140726');
+      }
+
+      // Location Labels
+      const primaryArea = loc.admin_district || loc.parish || loc.nuts || 'United Kingdom';
+      const regionLabel = loc.region || loc.country || '';
+      els.locationName.textContent = primaryArea;
+      els.locationSubtitle.textContent = regionLabel ? `${loc.postcode} · ${regionLabel}` : loc.postcode;
+
+      // --- Fixed Today Hero Card ---
+      const todayInfo = getWeatherInfo(current.weather_code, isDay ? 1 : 0);
+      els.todayIcon.textContent = todayInfo.icon;
+      els.todayTemp.textContent = formatTemp(current.temperature_2m);
+      els.todayCondition.textContent = todayInfo.label;
+      els.todayFeelsLike.textContent = formatTemp(current.apparent_temperature);
+      els.todayHigh.textContent = formatTemp(daily.temperature_2m_max[0]);
+      els.todayLow.textContent = formatTemp(daily.temperature_2m_min[0]);
+      els.todayWind.textContent = formatWind(current.wind_speed_10m);
+      els.todayRain.textContent = `${daily.precipitation_probability_max[0] ?? 0}%`;
+
+      // --- Scrollable Tomorrow Card ---
+      const tomorrowInfo = getWeatherInfo(daily.weather_code[1], 1);
+      els.tomorrowDate.textContent = formatDateLabel(daily.time[1], {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      });
+      els.tomorrowIcon.textContent = tomorrowInfo.icon;
+      els.tomorrowCondition.textContent = tomorrowInfo.label;
+      els.tomorrowRain.textContent = `${daily.precipitation_probability_max[1] ?? 0}%`;
+      els.tomorrowWind.textContent = formatWind(daily.wind_speed_10m_max[1]);
+      els.tomorrowHigh.textContent = formatTemp(daily.temperature_2m_max[1]);
+      els.tomorrowLow.textContent = formatTemp(daily.temperature_2m_min[1]);
+
+      // --- Scrollable 7-Day Forecast Card ---
+      const weekMin = Math.min(...daily.temperature_2m_min);
+      const weekMax = Math.max(...daily.temperature_2m_max);
+      const weekRange = Math.max(weekMax - weekMin, 1);
+
+      els.forecastList.innerHTML = daily.time
+        .map((dateStr, idx) => {
+          const info = getWeatherInfo(daily.weather_code[idx], 1);
+          const minT = daily.temperature_2m_min[idx];
+          const maxT = daily.temperature_2m_max[idx];
+          const rainProb = daily.precipitation_probability_max[idx] ?? 0;
+
+          const dayName = idx === 0 ? 'Today' : formatDateLabel(dateStr, { weekday: 'short' });
+          const shortDate = formatDateLabel(dateStr, { day: 'numeric', month: 'short' });
+
+          const leftPct = ((minT - weekMin) / weekRange) * 100;
+          const widthPct = Math.max(((maxT - minT) / weekRange) * 100, 10);
+
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <!-- Day Name & Short Date -->
+              <div class="w-16 shrink-0">
+                <div class="text-[13px] leading-tight ${idx === 0 ? 'text-[#fdf4ff] font-semibold' : 'text-[#f3e8ff]/95 font-medium'}">
+                  ${dayName}
+                </div>
+                <div class="text-[10px] text-[#f3e8ff]/55 mt-0.5">${shortDate}</div>
+              </div>
+
+              <!-- Icon & Rain % -->
+              <div class="flex items-center gap-1.5 w-16 shrink-0">
+                <span class="text-xl leading-none select-none">${info.icon}</span>
+                <span class="text-[11px] font-semibold ${rainProb >= 30 ? 'text-[#f0abfc]' : 'text-[#f3e8ff]/50'}">
+                  ${rainProb > 0 ? `${rainProb}%` : ''}
+                </span>
+              </div>
+
+              <!-- Min Temp + Violet-to-Orchid Range Bar + Max Temp -->
+              <div class="flex items-center gap-2 flex-1 justify-end">
+                <span class="text-[12px] font-medium text-lavender w-7 text-right">${formatTemp(minT)}</span>
+                <div class="w-16 h-1.5 rounded-full bg-[#140726]/65 relative overflow-hidden shrink-0">
+                  <div
+                    class="absolute top-0 bottom-0 rounded-full"
+                    style="left: ${leftPct}%; width: ${widthPct}%; background: linear-gradient(90deg, #a855f7, #e879f9);"
+                  ></div>
+                </div>
+                <span class="text-[12px] font-semibold text-[#fdf4ff] w-7 text-right">${formatTemp(maxT)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    els.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      els.input.blur();
+      fetchWeatherByPostcode(els.input.value);
+    });
+
+    els.quickChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const pc = chip.getAttribute('data-postcode');
+        els.input.value = pc;
+        fetchWeatherByPostcode(pc);
+      });
+    });
+
+    function updateUnitUI() {
+      if (state.unit === 'C') {
+        els.btnUnitC.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold btn-orchid text-[#fdf4ff] transition-all cursor-pointer';
+        els.btnUnitF.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold text-lavender hover:text-[#fdf4ff] transition-all cursor-pointer';
+      } else {
+        els.btnUnitF.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold btn-orchid text-[#fdf4ff] transition-all cursor-pointer';
+        els.btnUnitC.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold text-lavender hover:text-[#fdf4ff] transition-all cursor-pointer';
+      }
+      renderWeather();
+    }
+
+    els.btnUnitC.addEventListener('click', () => {
+      if (state.unit !== 'C') {
+        state.unit = 'C';
+        updateUnitUI();
+      }
+    });
+
+    els.btnUnitF.addEventListener('click', () => {
+      if (state.unit !== 'F') {
+        state.unit = 'F';
+        updateUnitUI();
+      }
+    });
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchWeatherByPostcode('SW1A 1AA');
+    });
+  </script>
+</body>
+</html>
